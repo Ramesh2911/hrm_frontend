@@ -3,6 +3,7 @@ import Common from './helpers/common';
 import Router from './router/Router';
 import 'react-toastify/dist/ReactToastify.css';
 
+
 function App(props) {
 
   return (
@@ -12,4 +13,3 @@ function App(props) {
   );
 }
 
-export default Common(App);
