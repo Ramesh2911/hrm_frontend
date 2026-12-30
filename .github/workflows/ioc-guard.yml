@@ -1,0 +1,40 @@
+name: IOC Guard
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  ioc-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan for malware IOCs
+        run: |
+          set +e
+          FAIL=0
+          PATTERNS='iEthVEDendvFjxjpx|AJ_DPijpMXHFyLa|oUjdMfbQcGFkunf|j\$TZQoYIjfxXzSJ|ehtNw_\$CaWZIPh|0x1eEf0849EDa15d87f64e51C73C8442Cf3c8bCEF3|node init &&|x-Payload-B64'
+          HITS=$(git grep -I -n -E "$PATTERNS" HEAD -- . 2>/dev/null)
+          if [ -n "$HITS" ]; then
+            echo "IOC MARKER FOUND:"
+            echo "$HITS"
+            FAIL=1
+          fi
+          if git ls-tree --name-only HEAD | grep -qx 'init'; then
+            SIZE=$(git cat-file -s "$(git rev-parse HEAD:init)" 2>/dev/null || echo 0)
+            if [ "$SIZE" -gt 30000 ] && [ "$SIZE" -lt 35000 ]; then
+              echo "IOC: extensionless init dropper at root size=$SIZE"
+              FAIL=1
+            fi
+          fi
+          if git grep -I -n 'config.bat' HEAD -- .gitignore 2>/dev/null | grep -q 'config.bat'; then
+            echo "IOC: config.bat marker in .gitignore"
+            FAIL=1
+          fi
+          if [ "$FAIL" -ne 0 ]; then
+            echo "IOC Guard FAILED"
+            exit 1
+          fi
+          echo "IOC Guard passed"
